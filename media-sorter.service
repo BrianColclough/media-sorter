@@ -1,0 +1,13 @@
+[Unit]
+Description=Sort downloaded videos into the Jellyfin library
+
+[Service]
+ExecStart=%h/Projects/media-sorter/media-sorter watch
+Restart=on-failure
+RestartSec=30
+# Stay out of the way of Jellyfin playback.
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
