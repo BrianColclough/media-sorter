@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-sorter"
+version = "0.2.0"
+description = "Files finished movie and TV downloads into a Jellyfin, Plex or Emby library"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["guessit>=4.5,<5"]
+
+[project.scripts]
+media-sorter = "media_sorter.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/BrianColclough/media-sorter"
+
+[tool.setuptools]
+packages = ["media_sorter"]

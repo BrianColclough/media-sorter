@@ -8,7 +8,7 @@ class Movies(unittest.TestCase):
         self.assertEqual(classify(name), Movie(title, year))
 
     def test_dotted_release_name(self):
-        self.check("The.Weight.2026.2160p.iT.WEB-DL.DV.HDR10+[Ben The Men].mp4", "The Weight", 2026)
+        self.check("The.Weight.2026.2160p.iT.WEB-DL.DV.HDR10+[Group].mp4", "The Weight", 2026)
 
     def test_plain_name(self):
         self.check("Elf 2003.mkv", "Elf", 2003)
@@ -28,12 +28,12 @@ class Movies(unittest.TestCase):
 class Episodes(unittest.TestCase):
     def test_simple(self):
         self.assertEqual(
-            classify("Harry.Potter.S01E02.2160p.AMZN.WEB-DL.DV.HDR10+[Ben The Men].mp4"),
+            classify("Harry.Potter.S01E02.2160p.AMZN.WEB-DL.DV.HDR10+[Group].mp4"),
             Episode("Harry Potter", None, 1, (2,)))
 
     def test_double_episode_with_year(self):
         self.assertEqual(
-            classify("The Office (US) (2005) - S04E01-E02 - Fun Run (1080p AMZN WEB-DL x265 LION).mkv"),
+            classify("The Office (US) (2005) - S04E01-E02 - Fun Run (1080p AMZN WEB-DL x265 GRP).mkv"),
             Episode("The Office", 2005, 4, (1, 2)))
 
     def test_special(self):

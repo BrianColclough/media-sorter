@@ -2,7 +2,9 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from media_sorter.cli import main
+# Runs straight from a checkout, with guessit in vendor/. An installed copy doesn't use this file.
+here = Path(__file__).resolve().parent
+sys.path[:0] = [str(here), str(here / "vendor")]
+from media_sorter.cli import main  # noqa: E402
 
 main()

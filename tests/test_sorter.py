@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest import mock
 
 from media_sorter import transfer
-from media_sorter.sorter import Config, Sorter
+from media_sorter.config import Config
+from media_sorter.sorter import Sorter
 
 MOVIE = "The.Weight.2026.2160p.WEB-DL.mkv"
 EPISODE = "Harry.Potter.S01E02.2160p.WEB-DL.mp4"
@@ -18,7 +19,7 @@ class SorterTest(unittest.TestCase):
         self.down, self.movies, self.tv = root / "Downloads", root / "disk/Movies", root / "disk/TV Shows"
         for d in (self.down, self.movies, self.tv):
             d.mkdir(parents=True)
-        self.config = Config(downloads=self.down, movies=self.movies, tv=self.tv, mount=None,
+        self.config = Config(downloads=self.down, movies=self.movies, tv=self.tv,
                              state_dir=root / "state", settle=30, min_movie_size=1000)
         self.now = 1000.0
         self.notes = []
@@ -78,8 +79,8 @@ class SorterTest(unittest.TestCase):
         self.assertTrue((self.down / "Other.Film.2020.srt").exists())
 
     def test_season_arriving_one_episode_at_a_time_shares_a_folder(self):
-        names = ["Harry.Potter.S01E01.2160p.AMZN.WEB-DL.DV.HDR[Ben The Men].mkv",
-                 "Harry.Potter.S01E02.2160p.AMZN.WEB-DL.DV.HDR10+[Ben The Men].mp4",
+        names = ["Harry.Potter.S01E01.2160p.AMZN.WEB-DL.DV.HDR[Group].mkv",
+                 "Harry.Potter.S01E02.2160p.AMZN.WEB-DL.DV.HDR10+[Group].mp4",
                  "Harry Potter (2026) - S01E03 - 1080p.mkv",
                  "harry.potter.s02e01.mkv"]
         for name in names:
@@ -169,7 +170,7 @@ class SorterTest(unittest.TestCase):
         self.assertEqual(self.library(), ["Movies/Movie Name (2019)/Movie Name 2019.mkv"])
 
     def test_nothing_happens_when_drive_is_not_mounted(self):
-        self.config.mount = self.movies.parent  # an ordinary folder, not a mount point
+        self.config.mounts = (self.movies.parent,)  # an ordinary folder, not a mount point
         self.download(MOVIE)
         self.settle()
         self.assertEqual(self.library(), [])
@@ -177,7 +178,8 @@ class SorterTest(unittest.TestCase):
 
     def test_failed_copy_is_flagged_and_not_retried_every_scan(self):
         self.download(MOVIE)
-        with mock.patch.object(transfer, "_checksum", return_value="wrong") as check:
+        with mock.patch.object(transfer, "_same_disk", return_value=False), \
+                mock.patch.object(transfer, "_checksum", return_value="wrong") as check:
             self.settle()
             self.now += 31
             self.sorter.scan()

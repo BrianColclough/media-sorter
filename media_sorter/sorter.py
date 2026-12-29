@@ -5,7 +5,6 @@ import os
 import re
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -16,17 +15,6 @@ from .names import Movie, Unclear, classify
 SUBTITLES = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt"}
 PARTIAL = (".crdownload", ".part", ".partial", ".download", ".!qb", ".aria2")
 RETRY_AFTER = 3600
-
-
-@dataclass
-class Config:
-    downloads: Path = Path.home() / "Downloads"
-    movies: Path = Path("/mnt/storage/Movies")
-    tv: Path = Path("/mnt/storage/TV Shows")
-    mount: Path | None = Path("/mnt/storage")
-    state_dir: Path = Path.home() / ".local/state/media-sorter"
-    settle: float = 30
-    min_movie_size: int = 300 * 1024 ** 2
 
 
 class CannotSort(Exception):
@@ -138,7 +126,7 @@ class Sorter:
             raise CannotSort(str(error)) from error
 
     def _subtitles(self, video):
-        """Pairs of (subtitle, name it needs so Jellyfin links it to the video)."""
+        """Pairs of (subtitle, name it needs so the media server links it to the video)."""
         own = self._own_folder(video)
         for sub in self._files(SUBTITLES, own or video.parent):
             if sub.name.startswith(video.stem + "."):
@@ -146,9 +134,9 @@ class Sorter:
             elif own:
                 yield sub, safe_name(f"{video.stem}.{sub.name}")
 
-    def _drive_ready(self):
+    def library_available(self):
         c = self.config
-        return (c.mount is None or os.path.ismount(c.mount)) and c.movies.is_dir() and c.tv.is_dir()
+        return all(map(os.path.ismount, c.mounts)) and c.movies.is_dir() and c.tv.is_dir()
 
     # --- commands
     def check(self):
@@ -160,7 +148,7 @@ class Sorter:
                 yield name, f"stays: {error}"
 
     def scan(self):
-        if not self._drive_ready():
+        if not self.library_available():
             return
         with self._lock():
             self._scan()
@@ -229,7 +217,7 @@ class Sorter:
             moves.append([str(sub), str(folder / name)])
             self._save(self.history_file, history)
         self._remove_empty(video.parent)
-        self.notify("Added to Jellyfin", f"{label}\n{video.name}")
+        self.notify("Added to library", f"{label}\n{video.name}")
 
     def _remove_empty(self, folder):
         """Remove a download's folder, bottom up, where nothing is left in it."""
@@ -243,8 +231,8 @@ class Sorter:
 
     def undo(self):
         """Reverse the latest move. Returns its label, or None if there isn't one."""
-        if not self._drive_ready():
-            raise OSError("the storage drive isn't mounted")
+        if not self.library_available():
+            raise OSError("the library folders aren't available. Is the drive mounted?")
         with self._lock():
             history = self.history()
             entry = next((e for e in reversed(history) if not e["undone"]), None)

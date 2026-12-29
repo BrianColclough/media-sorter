@@ -13,6 +13,10 @@ class Transfer(unittest.TestCase):
         self.dir = Path(tmp.name)
         self.src, self.dst = self.dir / "a.mkv", self.dir / "lib" / "Movie" / "a.mkv"
         self.src.write_bytes(b"video" * 1000)
+        # The test folders share one disk; pretend they don't, so copying is exercised.
+        patch = mock.patch.object(transfer, "_same_disk", return_value=False)
+        self.same_disk = patch.start()
+        self.addCleanup(patch.stop)
 
     def leftovers(self):
         return [p for p in (self.dir / "lib").rglob("*") if p.is_file()]
@@ -60,3 +64,18 @@ class Transfer(unittest.TestCase):
                 transfer.move(self.src, self.dst)
         self.assertTrue(self.src.exists())
         self.assertEqual(self.leftovers(), [])
+
+    def test_same_disk_renames_instead_of_copying(self):
+        self.same_disk.return_value = True
+        inode = self.src.stat().st_ino
+        transfer.move(self.src, self.dst)
+        self.assertEqual(self.dst.stat().st_ino, inode)
+        self.assertFalse(self.src.exists())
+
+    def test_same_disk_never_overwrites(self):
+        self.same_disk.return_value = True
+        self.dst.parent.mkdir(parents=True)
+        self.dst.write_bytes(b"old")
+        with self.assertRaises(FileExistsError):
+            transfer.move(self.src, self.dst)
+        self.assertEqual(self.dst.read_bytes(), b"old")

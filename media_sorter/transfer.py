@@ -1,4 +1,7 @@
-"""Move a file between disks, deleting the original only after checking the copy."""
+"""Move a file without risking it.
+
+On the same disk that's a rename. Between disks, the original is deleted only after the copy is checked.
+"""
 import hashlib
 import os
 import shutil
@@ -26,11 +29,18 @@ def _checksum(path):
     return digest.hexdigest()
 
 
+def _same_disk(src, folder):
+    return src.stat().st_dev == folder.stat().st_dev
+
+
 def move(src, dst):
     before = _signature(src)
     if dst.exists():
         raise FileExistsError(f"{dst.name} already exists in {dst.parent}")
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if _same_disk(src, dst.parent):
+        src.rename(dst)
+        return
     if shutil.disk_usage(dst.parent).free < before[0] + SPARE:
         raise TransferError("not enough free space")
     partial = dst.with_name(f".{dst.name[:200]}.partial")

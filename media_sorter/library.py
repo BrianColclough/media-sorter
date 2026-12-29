@@ -15,7 +15,7 @@ class AlreadyThere(Exception):
 
 
 def safe_name(name):
-    """Drop characters the NTFS drive can't store."""
+    """Drop characters that Windows-formatted (NTFS, exFAT) drives can't store."""
     name = re.sub(r"\s*:\s*", " - ", name)
     return re.sub(r'[<>"/\\|?*\x00-\x1f]', "", name).strip(" .")
 
